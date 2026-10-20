@@ -28,5 +28,4 @@ FROM alpine:3.24
 WORKDIR /app
 EXPOSE 80
 COPY --from=build /app/server /app/
-COPY static/ static/
 CMD [ "./server" ]
