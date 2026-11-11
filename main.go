@@ -1,31 +1,46 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+)
 
-type user struct {
-	name  string
-	likes int
+type speaker interface {
+	Speak()
 }
 
-type userStore struct {
-	users []user
+type Dog struct {
+	Name       string
+	IsMammal   bool
+	PackFactor int
+}
+
+func (d *Dog) Speak() {
+	fmt.Printf("My name is %s, it is, %t, I am a mammal, I am a mammal with a pack factor of %d\n",
+		d.Name,
+		d.IsMammal,
+		d.PackFactor)
+}
+
+type Cat struct {
+	Name        string
+	IsMammal    bool
+	ClimbFactor int
+}
+
+func (c *Cat) Speak() {
+	fmt.Printf("My name is %s, it is, %t, I am a mammal, I am a mammal with a climb factor of %d\n",
+		c.Name,
+		c.IsMammal,
+		c.ClimbFactor)
 }
 
 func main() {
-	store := userStore{
-		users: make([]user, 0, 1),
+	animals := []speaker{
+		&Dog{"Fochi", true, 1},
+		&Cat{"Milo", true, 4},
 	}
 
-	store.users = append(store.users, user{name: "Alice"})
-	addBob(&store)
-
-	fmt.Println(len(store.users))    // 2
-	fmt.Println(store.users[1].name) // Bob
-
-	tests := make(map[string]user, 2)
-	fmt.Printf("map %+v", tests)
-}
-
-func addBob(store *userStore) {
-	store.users = append(store.users, user{name: "Bob"})
+	for i := range animals {
+		animals[i].Speak()
+	}
 }
