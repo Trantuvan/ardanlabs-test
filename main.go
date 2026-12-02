@@ -77,26 +77,21 @@ func Store(s Storer, data []Data) (int, error) {
 	return len(data), nil
 }
 
-type PullStorer interface {
+// embeded type. Behavior Pull and Store
+type System struct {
 	Puller
 	Storer
 }
 
-// embeded type. Behavior Pull and Store
-type System struct {
-	*Pillar
-	*Xenia
-}
-
 // biz Copying from 2 systems
-func Copy(ps PullStorer, batch int) error {
+func Copy(sys *System, batch int) error {
 	// memory sharing between 2 systems
 	data := make([]Data, batch)
 
 	for {
-		i, err := Pull(ps, data)
+		i, err := Pull(sys, data)
 		if i > 0 {
-			if _, err := Store(ps, data[:i]); err != nil {
+			if _, err := Store(sys, data[:i]); err != nil {
 				return err
 			}
 		}
@@ -109,25 +104,17 @@ func Copy(ps PullStorer, batch int) error {
 
 func main() {
 	sys := System{
-		Xenia:  &Xenia{Host: "localhost:8000", Timeout: time.Second},
-		Pillar: &Pillar{Host: "localhost:9000", Timeout: time.Second},
+		Puller: &Xenia{Host: "localhost:8000", Timeout: time.Second},
+		Storer: &Pillar{Host: "localhost:9000", Timeout: time.Second},
 	}
 
-	// type System1 struct {
-	// 	Xenia
-	// 	Pillar
+	// sys2 := System{
+	// 	Puller: &Alice{Host: "localhost:8000", Timeout: time.Second},
+	// 	Storer: &Bob{Host: "localhost:9000", Timeout: time.Second},
 	// }
-	// type System2 struct {
-	// 	Alice
-	// 	Bob
-	// }
-	// type System3 struct {
-	// 	Xenia
-	// 	Bob
-	// }
-	// type System4 struct {
-	// 	Alice
-	// 	Pillar
+	// sys3 := System{
+	// 	Puller: &Xenia{Host: "localhost:8000", Timeout: time.Second},
+	// 	Storer: &Bob{Host: "localhost:9000", Timeout: time.Second},
 	// }
 
 	if err := Copy(&sys, 3); err != io.EOF {
