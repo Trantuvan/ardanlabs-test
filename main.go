@@ -13,6 +13,10 @@ type Data struct {
 	Line string
 }
 
+type Puller interface {
+	Pull(d *Data) error
+}
+
 // primitive system pull
 type Xenia struct {
 	Host    string
@@ -34,6 +38,10 @@ func (*Xenia) Pull(d *Data) error {
 	}
 }
 
+type Storer interface {
+	Store(d *Data) error
+}
+
 // primitive system Store
 type Pillar struct {
 	Host    string
@@ -49,9 +57,9 @@ func (*Pillar) Store(d *Data) error {
 
 // biz batch Pulling
 // fail return error and exact string value index
-func Pull(x *Xenia, data []Data) (int, error) {
+func Pull(p Puller, data []Data) (int, error) {
 	for i := range data {
-		if err := x.Pull(&data[i]); err != nil {
+		if err := p.Pull(&data[i]); err != nil {
 			return i, err
 		}
 	}
@@ -60,13 +68,18 @@ func Pull(x *Xenia, data []Data) (int, error) {
 
 // biz batch storing
 // fail return error and exact string value index
-func Store(p *Pillar, data []Data) (int, error) {
+func Store(s Storer, data []Data) (int, error) {
 	for i := range data {
-		if err := p.Store(&data[i]); err != nil {
+		if err := s.Store(&data[i]); err != nil {
 			return i, err
 		}
 	}
 	return len(data), nil
+}
+
+type PullStorer interface {
+	Puller
+	Storer
 }
 
 // embeded type. Behavior Pull and Store
@@ -76,14 +89,14 @@ type System struct {
 }
 
 // biz Copying from 2 systems
-func Copy(sys *System, batch int) error {
+func Copy(ps PullStorer, batch int) error {
 	// memory sharing between 2 systems
 	data := make([]Data, batch)
 
 	for {
-		i, err := Pull(sys.Xenia, data)
+		i, err := Pull(ps, data)
 		if i > 0 {
-			if _, err := Store(sys.Pillar, data[:i]); err != nil {
+			if _, err := Store(ps, data[:i]); err != nil {
 				return err
 			}
 		}
@@ -99,6 +112,23 @@ func main() {
 		Xenia:  &Xenia{Host: "localhost:8000", Timeout: time.Second},
 		Pillar: &Pillar{Host: "localhost:9000", Timeout: time.Second},
 	}
+
+	// type System1 struct {
+	// 	Xenia
+	// 	Pillar
+	// }
+	// type System2 struct {
+	// 	Alice
+	// 	Bob
+	// }
+	// type System3 struct {
+	// 	Xenia
+	// 	Bob
+	// }
+	// type System4 struct {
+	// 	Alice
+	// 	Pillar
+	// }
 
 	if err := Copy(&sys, 3); err != io.EOF {
 		fmt.Println(err)
