@@ -77,21 +77,15 @@ func Store(s Storer, data []Data) (int, error) {
 	return len(data), nil
 }
 
-// embeded type. Behavior Pull and Store
-type System struct {
-	Puller
-	Storer
-}
-
 // biz Copying from 2 systems
-func Copy(sys *System, batch int) error {
+func Copy(s Storer, p Puller, batch int) error {
 	// memory sharing between 2 systems
 	data := make([]Data, batch)
 
 	for {
-		i, err := Pull(sys, data)
+		i, err := Pull(p, data)
 		if i > 0 {
-			if _, err := Store(sys, data[:i]); err != nil {
+			if _, err := Store(s, data[:i]); err != nil {
 				return err
 			}
 		}
@@ -103,21 +97,13 @@ func Copy(sys *System, batch int) error {
 }
 
 func main() {
-	sys := System{
-		Puller: &Xenia{Host: "localhost:8000", Timeout: time.Second},
-		Storer: &Pillar{Host: "localhost:9000", Timeout: time.Second},
-	}
+	xenia := Xenia{Host: "localhost:8000", Timeout: time.Second}
+	pillar := Pillar{Host: "localhost:9000", Timeout: time.Second}
 
-	// sys2 := System{
-	// 	Puller: &Alice{Host: "localhost:8000", Timeout: time.Second},
-	// 	Storer: &Bob{Host: "localhost:9000", Timeout: time.Second},
-	// }
-	// sys3 := System{
-	// 	Puller: &Xenia{Host: "localhost:8000", Timeout: time.Second},
-	// 	Storer: &Bob{Host: "localhost:9000", Timeout: time.Second},
-	// }
+	// alice := Alice{Host: "localhost:8000", Timeout: time.Second}
+	// bob := Bob{Host: "localhost:9000", Timeout: time.Second}
 
-	if err := Copy(&sys, 3); err != io.EOF {
+	if err := Copy(&pillar, &xenia, 3); err != io.EOF {
 		fmt.Println(err)
 	}
 }
