@@ -39,7 +39,7 @@ func main() {
 	// tests := make(map[string]user, 2)
 	// fmt.Printf("map %+v", tests)
 
-	results, err := searchUser(context.Background(), "", userSearchType(store.searchBob))
+	results, err := searchUser(context.Background(), "Alice", &store)
 	if err != nil {
 		fmt.Printf("err: %v", err)
 		return
@@ -51,7 +51,7 @@ func addBob(store *userStore) {
 	store.users = append(store.users, user{name: "Bob"})
 }
 
-func (u *userStore) searchBob(ctx context.Context, name string) ([]user, error) {
+func (u *userStore) userSearch(ctx context.Context, name string) ([]user, error) {
 	for _, v := range u.users {
 		if v.name == name {
 			return u.users, nil
