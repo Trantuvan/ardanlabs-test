@@ -15,10 +15,6 @@ type userStore struct {
 	users []user
 }
 
-type userSearcher interface {
-	userSearch(ctx context.Context, key string) ([]user, error)
-}
-
 type userSearchType func(context.Context, string) ([]user, error)
 
 func (f userSearchType) userSearch(ctx context.Context, key string) ([]user, error) {
@@ -39,7 +35,7 @@ func main() {
 	// tests := make(map[string]user, 2)
 	// fmt.Printf("map %+v", tests)
 
-	results, err := searchUser(context.Background(), "Alice", &store)
+	results, err := searchUser(context.Background(), "Alice", store.userSearch)
 	if err != nil {
 		fmt.Printf("err: %v", err)
 		return
@@ -60,6 +56,6 @@ func (u *userStore) userSearch(ctx context.Context, name string) ([]user, error)
 	return []user{}, errors.New("User not exist")
 }
 
-func searchUser(ctx context.Context, name string, userSearch userSearcher) ([]user, error) {
+func searchUser(ctx context.Context, name string, userSearch userSearchType) ([]user, error) {
 	return userSearch.userSearch(ctx, name)
 }
