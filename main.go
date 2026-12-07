@@ -17,10 +17,6 @@ type userStore struct {
 
 type userSearchType func(context.Context, string) ([]user, error)
 
-func (f userSearchType) userSearch(ctx context.Context, key string) ([]user, error) {
-	return f(ctx, key)
-}
-
 func main() {
 	store := userStore{
 		users: make([]user, 0, 1),
@@ -57,5 +53,5 @@ func (u *userStore) userSearch(ctx context.Context, name string) ([]user, error)
 }
 
 func searchUser(ctx context.Context, name string, userSearch userSearchType) ([]user, error) {
-	return userSearch.userSearch(ctx, name)
+	return userSearch(ctx, name)
 }
