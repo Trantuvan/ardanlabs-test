@@ -1,57 +1,57 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 )
 
-type user struct {
-	name  string
-	likes int
+// App error store error in nth state
+type AppError struct {
+	State int
 }
 
-type userStore struct {
-	users []user
+// Implement Error interface
+// for ptr AppError
+func (c *AppError) Error() string {
+	return fmt.Sprintf("App Error, State: %d", c.State)
 }
 
-type userSearchType func(context.Context, string) ([]user, error)
+// Iterate through error chain. Calling `errors.Unwrap()` to return root error.
+func Cause(err error) error {
+	root := err
+
+	for {
+		if err = errors.Unwrap(err); err == nil {
+			return root
+		}
+		root = err
+	}
+}
+
+func firstCall(i int) error {
+	if err := secondCall(i); err != nil {
+		return fmt.Errorf("secondCall(%d): %w", i, err)
+	}
+	return nil
+}
+
+func secondCall(i int) error {
+	return &AppError{99}
+}
 
 func main() {
-	store := userStore{
-		users: make([]user, 0, 1),
-	}
-
-	store.users = append(store.users, user{name: "Alice"})
-	addBob(&store)
-
-	fmt.Println(len(store.users))    // 2
-	fmt.Println(store.users[1].name) // Bob
-
-	// tests := make(map[string]user, 2)
-	// fmt.Printf("map %+v", tests)
-
-	results, err := searchUser(context.Background(), "Alice", store.userSearch)
-	if err != nil {
-		fmt.Printf("err: %v", err)
-		return
-	}
-	fmt.Printf("results: %+v", results)
-}
-
-func addBob(store *userStore) {
-	store.users = append(store.users, user{name: "Bob"})
-}
-
-func (u *userStore) userSearch(ctx context.Context, name string) ([]user, error) {
-	for _, v := range u.users {
-		if v.name == name {
-			return u.users, nil
+	if err := firstCall(10); err != nil {
+		if _, ok := errors.AsType[*AppError](err); ok {
+			fmt.Println("As says it is an AppError")
 		}
-	}
-	return []user{}, errors.New("User not exist")
-}
 
-func searchUser(ctx context.Context, name string, userSearch userSearchType) ([]user, error) {
-	return userSearch(ctx, name)
+		switch v := Cause(err).(type) {
+		case *AppError:
+			fmt.Println("Custom App Error:", v.State)
+		default:
+			fmt.Println("Default Error")
+		}
+
+		fmt.Printf("%v\n", err)
+	}
 }
