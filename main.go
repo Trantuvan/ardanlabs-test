@@ -2,29 +2,57 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"sync"
+	"time"
 )
 
-var counter int
+var data []string
+var rwMutex sync.RWMutex
 
 func main() {
-	const grs = 2
+	var wgWriter, wgReader sync.WaitGroup
+	stop := make(chan struct{})
 
-	var wg sync.WaitGroup
-	wg.Add(grs)
+	wgWriter.Go(func() {
+		for i := range 10 {
+			writer(i)
+		}
+	})
 
-	for range grs {
-		go func() {
-			defer wg.Done()
-			for range 2 {
-				value := counter
-				value++
-				fmt.Println("before write modified counter back")
-				counter = value
+	for i := range 8 {
+		wgReader.Go(func() {
+			for {
+				select {
+				case <-stop:
+					fmt.Printf("%d : Stop Reading\n", i)
+					return
+				default:
+					reader(i)
+				}
 			}
-		}()
+		})
 	}
 
-	wg.Wait()
-	fmt.Println("Final Counter:", counter)
+	wgWriter.Wait()
+	close(stop)
+	wgReader.Wait()
+	fmt.Println("Program Complete")
+}
+
+func writer(i int) {
+	rwMutex.Lock()
+	defer rwMutex.Unlock()
+
+	time.Sleep(time.Duration(rand.Intn(100)) * time.Millisecond)
+	fmt.Println("**********>: Performing Write")
+	data = append(data, fmt.Sprintf("String: %d", i))
+}
+
+func reader(id int) {
+	rwMutex.RLock()
+	defer rwMutex.RUnlock()
+
+	time.Sleep(time.Duration(rand.Intn(10)) * time.Millisecond)
+	fmt.Printf("%d : Performing Read : Length[%d]\n", id, len(data))
 }
