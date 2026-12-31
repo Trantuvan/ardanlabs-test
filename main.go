@@ -1,57 +1,30 @@
 package main
 
 import (
-	"context"
-	"errors"
 	"fmt"
+	"sync"
 )
 
-type user struct {
-	name  string
-	likes int
-}
-
-type userStore struct {
-	users []user
-}
-
-type userSearchType func(context.Context, string) ([]user, error)
+var counter int
 
 func main() {
-	store := userStore{
-		users: make([]user, 0, 1),
+	const grs = 2
+
+	var wg sync.WaitGroup
+	wg.Add(grs)
+
+	for range grs {
+		go func() {
+			defer wg.Done()
+			for range 2 {
+				value := counter
+				value++
+				fmt.Println("before write modified counter back")
+				counter = value
+			}
+		}()
 	}
 
-	store.users = append(store.users, user{name: "Alice"})
-	addBob(&store)
-
-	fmt.Println(len(store.users))    // 2
-	fmt.Println(store.users[1].name) // Bob
-
-	// tests := make(map[string]user, 2)
-	// fmt.Printf("map %+v", tests)
-
-	results, err := searchUser(context.Background(), "Alice", store.userSearch)
-	if err != nil {
-		fmt.Printf("err: %v", err)
-		return
-	}
-	fmt.Printf("results: %+v", results)
-}
-
-func addBob(store *userStore) {
-	store.users = append(store.users, user{name: "Bob"})
-}
-
-func (u *userStore) userSearch(ctx context.Context, name string) ([]user, error) {
-	for _, v := range u.users {
-		if v.name == name {
-			return u.users, nil
-		}
-	}
-	return []user{}, errors.New("User not exist")
-}
-
-func searchUser(ctx context.Context, name string, userSearch userSearchType) ([]user, error) {
-	return userSearch(ctx, name)
+	wg.Wait()
+	fmt.Println("Final Counter:", counter)
 }
